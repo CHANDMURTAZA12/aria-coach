@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#080c14"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="ARIA"/>
+<title>ARIA — Call Coach</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080c14;
+  --s1:#0d1220;
+  --s2:#111827;
+  --s3:#1a2235;
+  --b1:rgba(255,255,255,0.06);
+  --b2:rgba(255,255,255,0.11);
+  --b3:rgba(255,255,255,0.18);
+  --t1:#f0f4ff;
+  --t2:rgba(220,230,255,0.65);
+  --t3:rgba(180,200,255,0.35);
+  --ac:#5b8dee;
+  --ac2:#7aa8f5;
+  --green:#3dd68c;
+  --red:#f06b6b;
+  --amber:#f5a623;
+  --blur:blur(20px);
+}
+html,body{min-height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--t1);overflow-x:hidden;-webkit-text-size-adjust:100%}
+button,select,input{touch-action:manipulation;-webkit-appearance:none}
+.hidden{display:none!important}
+
+/* ── BACKGROUND ── */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% -10%,rgba(50,90,200,0.18) 0%,transparent 65%),
+    radial-gradient(ellipse 70% 40% at 0% 100%,rgba(30,60,160,0.12) 0%,transparent 60%),
+    linear-gradient(160deg,#0a0f1e 0%,#080c14 50%,#06090f 100%);
+}
+#bg::after{content:'';position:absolute;inset:0;
+  background-image:radial-gradient(rgba(91,141,238,0.04) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+
+/* ── LAYOUT ── */
+#app{position:relative;z-index:1;display:none;flex-direction:column;min-height:100vh;padding-bottom:80px;-webkit-overflow-scrolling:touch}
+
+/* ── SPLASH ── */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(50,90,200,0.15),transparent),#080c14}
+.sp-ring{width:96px;height:96px;border-radius:50%;border:1.5px solid rgba(91,141,238,0.4);display:grid;place-items:center;position:relative}
+.sp-ring::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(91,141,238,0.15)}
+.sp-dot{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#7aa8f5,#3b6fd4);box-shadow:0 0 32px rgba(91,141,238,0.5)}
+.sp-title{font-size:38px;font-weight:700;letter-spacing:-1px;text-align:center}
+.sp-title span{color:var(--ac2)}
+.sp-sub{color:var(--t2);text-align:center;font-size:14px;max-width:260px;line-height:1.7}
+.sp-btn{background:var(--ac);color:#fff;border:none;padding:16px 52px;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:-0.2px;box-shadow:0 8px 32px rgba(91,141,238,0.35);transition:all .2s}
+.sp-btn:active{transform:scale(.96);box-shadow:0 4px 16px rgba(91,141,238,0.25)}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:40;padding:12px 18px;padding-top:calc(12px + env(safe-area-inset-top));
+  background:rgba(8,12,20,0.85);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-orb{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#7aa8f5,#3b6fd4);
+  box-shadow:0 0 14px rgba(91,141,238,0.45);transition:all .3s;flex-shrink:0}
+.tb-orb.thinking{animation:spin 1.2s linear infinite;background:conic-gradient(#5b8dee,#7aa8f5,#5b8dee)}
+.tb-orb.speaking{animation:pulse .7s ease-in-out infinite}
+.tb-orb.listening{background:radial-gradient(circle,#3dd68c,#16a361);animation:pulse .6s ease-in-out infinite;box-shadow:0 0 14px rgba(61,214,140,0.45)}
+.tb-name{font-size:17px;font-weight:700;letter-spacing:-.4px}
+.tb-status{font-size:11px;color:var(--t3);font-family:'DM Mono',monospace;letter-spacing:.04em}
+.tb-right{display:flex;gap:6px}
+.icon-btn{background:var(--b1);border:1px solid var(--b2);color:var(--t2);padding:7px 13px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;letter-spacing:-.1px}
+.icon-btn:active{background:var(--b2)}
+
+/* ── TABS ── */
+.tabs{display:flex;padding:10px 18px 0;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--t3);font-family:inherit;transition:all .2s;letter-spacing:-.1px}
+.tab.active{background:var(--b2);color:var(--t1);border-color:var(--b3)}
+
+/* ── PAGES ── */
+.page{display:none;flex-direction:column;gap:12px;padding:14px 18px}
+.page.active{display:flex}
+
+/* ── GLASS CARD ── */
+.card{background:var(--b1);border:1px solid var(--b2);border-radius:18px;padding:16px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.card-sm{background:var(--b1);border:1px solid var(--b2);border-radius:14px;padding:12px}
+.ct{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:10px;font-family:'DM Mono',monospace}
+.ct-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+
+/* ── BUTTONS ── */
+.btn{padding:13px 18px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .18s;letter-spacing:-.2px}
+.btn:active{transform:scale(.97)}
+.btn-blue{background:var(--ac);color:#fff;box-shadow:0 6px 24px rgba(91,141,238,0.3)}
+.btn-blue:active{box-shadow:0 3px 12px rgba(91,141,238,0.2)}
+.btn-green{background:rgba(61,214,140,0.15);color:var(--green);border:1px solid rgba(61,214,140,0.25)}
+.btn-red{background:rgba(240,107,107,0.12);color:var(--red);border:1px solid rgba(240,107,107,0.2)}
+.btn-ghost{background:var(--b1);color:var(--t1);border:1px solid var(--b2)}
+.btn-sm{padding:8px 14px;font-size:12px;border-radius:10px}
+.btn-full{width:100%}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1}
+
+/* ── SELECT ── */
+.sel{width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:11px 14px;color:var(--t1);font-size:14px;font-family:inherit;outline:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235b8dee'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;background-size:10px}
+
+/* ── STATUS BAR ── */
+.status-bar{border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+.status-bar.live{background:rgba(240,107,107,0.08);border:1px solid rgba(240,107,107,0.18)}
+.status-bar.idle{background:var(--b1);border:1px solid var(--b2);color:var(--t2)}
+.pulse-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pulse-dot.red{background:var(--red);box-shadow:0 0 8px var(--red);animation:pulse .8s ease-in-out infinite}
+.pulse-dot.grey{background:var(--t3)}
+
+/* ── CALL FEED ── */
+.call-feed{display:flex;flex-direction:column;gap:8px;max-height:210px;overflow-y:auto;padding-right:2px}
+.call-line{padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.65}
+.call-line.client{background:rgba(240,107,107,0.07);border:1px solid rgba(240,107,107,0.14);border-left:3px solid var(--red)}
+.call-line.agent{background:rgba(61,214,140,0.06);border:1px solid rgba(61,214,140,0.12);border-left:3px solid var(--green)}
+.cl-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;font-family:'DM Mono',monospace}
+.call-line.client .cl-label{color:var(--red)}
+.call-line.agent .cl-label{color:var(--green)}
+
+/* ── REPLY SUGGESTER ── */
+.suggester{background:linear-gradient(135deg,rgba(91,141,238,0.08),rgba(91,141,238,0.03));border:1px solid rgba(91,141,238,0.2);border-radius:16px;padding:14px}
+.sug-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ac2);margin-bottom:10px;font-family:'DM Mono',monospace}
+.sug-opt{background:rgba(91,141,238,0.07);border:1px solid rgba(91,141,238,0.15);border-left:3px solid var(--ac);border-radius:12px;padding:11px 13px;margin-bottom:8px;font-size:13px;line-height:1.65}
+.sug-opt:last-child{margin-bottom:0}
+.sug-num{font-size:10px;font-weight:700;color:var(--ac2);margin-bottom:5px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+.sug-note{font-size:11px;color:var(--t2);margin-top:6px;padding-top:6px;border-top:1px solid rgba(91,141,238,0.15);font-style:italic}
+.sug-loading{color:var(--t3);font-size:13px;text-align:center;padding:10px}
+
+/* ── STEP TRACKER ── */
+.step-track{display:flex;flex-direction:column;gap:5px}
+.step-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;border:1px solid transparent;font-size:13px;transition:all .3s}
+.step-item.done{background:rgba(61,214,140,0.05);border-color:rgba(61,214,140,0.15);color:var(--t2)}
+.step-item.active{background:rgba(91,141,238,0.1);border-color:rgba(91,141,238,0.25);color:var(--t1);font-weight:600}
+.step-item.upcoming{color:var(--t3)}
+.step-num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;font-family:'DM Mono',monospace}
+.step-item.done .step-num{background:rgba(61,214,140,0.15);color:var(--green)}
+.step-item.active .step-num{background:rgba(91,141,238,0.25);color:var(--ac2)}
+.step-item.upcoming .step-num{background:var(--b1);color:var(--t3)}
+
+/* ── CHECKLIST ── */
+.check-item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:12px;border:1px solid var(--b2);background:var(--b1);cursor:pointer;transition:all .2s}
+.check-item.done{background:rgba(61,214,140,0.05);border-color:rgba(61,214,140,0.2)}
+.check-box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--b3);flex-shrink:0;display:grid;place-items:center;font-size:12px;transition:all .2s}
+.check-item.done .check-box{background:var(--green);border-color:var(--green)}
+.check-lbl{font-size:13px;font-weight:500}
+.check-item.done .check-lbl{color:var(--t2)}
+
+/* ── CALL INPUT ── */
+.call-input-row{display:flex;gap:8px;align-items:stretch}
+.call-input{flex:1;background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:11px 14px;color:var(--t1);font-size:14px;font-family:inherit;outline:none}
+.call-input:focus{border-color:var(--ac)}
+
+/* ── WRAP WARNING ── */
+.wrap-warn{background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.2);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--amber);display:flex;align-items:center;gap:8px}
+
+/* ── REPORT ── */
+.report-section{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--b2)}
+.report-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.report-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:6px;font-family:'DM Mono',monospace}
+.report-text{font-size:14px;line-height:1.7;color:var(--t1)}
+.score-display{font-size:40px;font-weight:700;text-align:center;letter-spacing:-1px;color:var(--ac2)}
+.stars{font-size:24px;text-align:center;letter-spacing:2px}
+
+/* ── NEWS ── */
+.news-item{padding:16px 0;border-bottom:1px solid var(--b2)}
+.news-item:first-child{padding-top:0}
+.news-item:last-child{border-bottom:none;padding-bottom:0}
+.news-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:3px 9px;border-radius:999px;background:rgba(91,141,238,0.12);color:var(--ac2);margin-bottom:8px;font-family:'DM Mono',monospace}
+.news-head{font-size:16px;font-weight:700;line-height:1.45;letter-spacing:-.3px;margin-bottom:8px}
+.news-body{font-size:13px;color:var(--t2);line-height:1.75;margin-bottom:10px}
+.news-why{background:rgba(91,141,238,0.07);border-left:3px solid var(--ac);border-radius:0 10px 10px 0;padding:10px 12px;font-size:13px;color:var(--t2);line-height:1.65}
+.news-why-lbl{font-size:10px;font-weight:700;color:var(--ac2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace}
+.news-loading{text-align:center;padding:32px 0;color:var(--t3);font-size:14px}
+
+/* ── STATS ── */
+.streak-big{background:linear-gradient(135deg,rgba(245,166,35,0.1),rgba(245,166,35,0.04));border:1px solid rgba(245,166,35,0.2);border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px}
+.streak-n{font-size:52px;font-weight:700;color:var(--amber);line-height:1;letter-spacing:-2px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-box{background:var(--b1);border:1px solid var(--b2);border-radius:14px;padding:14px 10px;text-align:center}
+.stat-n{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
+.stat-l{font-size:10px;color:var(--t3);margin-top:4px;text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace}
+.log-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── SETTINGS ── */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end}
+.modal-sheet{background:var(--s1);border-radius:24px 24px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:0 0 40px}
+.modal-handle{width:38px;height:4px;background:var(--b3);border-radius:2px;margin:12px auto 0}
+.modal-hdr{padding:16px 20px;border-bottom:1px solid var(--b2);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.modal-body{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.sf{display:flex;flex-direction:column;gap:6px}
+.sl{font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace}
+.si{background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:11px 14px;color:var(--t1);font-size:14px;font-family:inherit;outline:none;width:100%}
+.si:focus{border-color:var(--ac)}
+
+/* ── TOAST ── */
+#toasts{position:fixed;top:calc(env(safe-area-inset-top)+64px);left:50%;transform:translateX(-50%);z-index:200;width:calc(100vw - 32px);max-width:360px;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.toast{padding:10px 16px;border-radius:11px;font-size:13px;font-weight:500;opacity:0;transform:translateY(-8px);transition:all .28s;max-width:100%;text-align:center}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.info{background:rgba(91,141,238,0.15);border:1px solid rgba(91,141,238,0.25);color:var(--ac2)}
+.toast.success{background:rgba(61,214,140,0.12);border:1px solid rgba(61,214,140,0.22);color:var(--green)}
+.toast.warn{background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.2);color:var(--amber)}
+.toast.error{background:rgba(240,107,107,0.1);border:1px solid rgba(240,107,107,0.2);color:var(--red)}
+
+/* ── BOTTOM NAV ── */
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:40;
+  background:rgba(8,12,20,0.92);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border-top:1px solid var(--b2);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;color:var(--t3);font-size:10px;font-weight:500;font-family:inherit;padding:4px 0;transition:color .2s;letter-spacing:.02em}
+.nav-btn.active{color:var(--ac)}
+.nav-icon{font-size:21px;line-height:1}
+
+/* ── DIFFICULTY BADGE ── */
+.diff-badge{display:inline-block;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;font-family:'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.diff-easy{background:rgba(61,214,140,0.12);color:var(--green)}
+.diff-medium{background:rgba(245,166,35,0.12);color:var(--amber)}
+.diff-hard{background:rgba(240,107,107,0.12);color:var(--red)}
+
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--b3);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<div id="bg"></div>
+
+<!-- SPLASH -->
+<div id="splash" style="position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:32px;background:#080c14;text-align:center">
+  <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#5b8dee,#7aa8f5);box-shadow:0 0 40px rgba(91,141,238,0.4)"></div>
+  <div>
+    <div style="font-size:40px;font-weight:800;letter-spacing:-1px;color:#f0f4ff">ARIA</div>
+    <div style="font-size:14px;color:rgba(220,230,255,0.6);margin-top:8px;max-width:260px;line-height:1.6">Your personal call center coach. Built to make you elite in 90 days.</div>
+  </div>
+  <div id="boot-btn" style="background:#5b8dee;color:#fff;padding:20px 60px;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;box-shadow:0 8px 32px rgba(91,141,238,0.4)" onclick="bootApp()">
+    Start Training 🎯
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-orb" id="tb-orb"></div>
+      <div>
+        <div class="tb-name">ARIA</div>
+        <div class="tb-status" id="tb-status">Ready</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <button class="icon-btn" id="settings-btn">⚙ Settings</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-page="call">📞 Live Call</button>
+    <button class="tab" data-page="news">📰 AI News</button>
+    <button class="tab" data-page="stats">📊 Stats</button>
+  </div>
+
+  <!-- ══ CALL PAGE ══ -->
+  <div class="page active" id="page-call">
+
+    <!-- Pre-call setup -->
+    <div id="setup-section">
+      <!-- Checklist -->
+      <div class="card" id="checklist-card">
+        <div class="ct">Pre-Call Checklist</div>
+        <div style="display:flex;flex-direction:column;gap:6px" id="cl-list">
+          <div class="check-item" data-i="0"><div class="check-box"></div><div class="check-lbl">Smile ready 😊</div></div>
+          <div class="check-item" data-i="1"><div class="check-box"></div><div class="check-lbl">Script reviewed</div></div>
+          <div class="check-item" data-i="2"><div class="check-box"></div><div class="check-lbl">Water bottle nearby</div></div>
+          <div class="check-item" data-i="3"><div class="check-box"></div><div class="check-lbl">Objections fresh in mind</div></div>
+          <div class="check-item" data-i="4"><div class="check-box"></div><div class="check-lbl">Energy 7+/10 ⚡</div></div>
+        </div>
+        <div style="height:10px"></div>
+        <div id="cl-score" style="font-size:13px;color:var(--t2);text-align:center"></div>
+      </div>
+
+      <!-- Client selector -->
+      <div class="card">
+        <div class="ct-row">
+          <div class="ct">Client Type</div>
+          <span class="diff-badge diff-easy" id="diff-badge">Easy</span>
+        </div>
+        <select class="sel" id="client-sel">
+          <optgroup label="🟢 Easy — Build Confidence">
+            <option value="easy-friendly">Friendly & Cooperative</option>
+            <option value="easy-confused">Confused but Willing</option>
+          </optgroup>
+          <optgroup label="🟡 Medium — Realistic" id="medium-group">
+            <option value="medium-skeptical">Skeptical Claimant</option>
+            <option value="medium-busy">Busy & Distracted</option>
+            <option value="medium-cautious">Cautious & Careful</option>
+          </optgroup>
+          <optgroup label="🔴 Hard — Advanced" id="hard-group">
+            <option value="hard-attorney">Has an Attorney</option>
+            <option value="hard-angry">Aggressive & Angry</option>
+            <option value="hard-handled">Already Handled It</option>
+          </optgroup>
+        </select>
+        <div style="height:12px"></div>
+        <button class="btn btn-blue btn-full" id="start-btn">Start Mock Call 📞</button>
+        <div style="height:8px"></div>
+        <div style="font-size:12px;color:var(--t3);text-align:center" id="unlock-msg"></div>
+      </div>
+    </div>
+
+    <!-- Active call -->
+    <div class="hidden" id="call-section">
+      <!-- Status + timer -->
+      <div class="status-bar live">
+        <div class="pulse-dot red"></div>
+        <span style="font-weight:600">Call In Progress</span>
+        <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:13px" id="timer">0:00</span>
+        <button class="btn btn-sm btn-red" id="end-btn" style="margin-left:8px;padding:6px 12px">End</button>
+      </div>
+
+      <!-- Wrap warning -->
+      <div class="wrap-warn hidden" id="wrap-warn">
+        ⏱ 3 minutes — wrap it up! Move to patch now.
+      </div>
+
+      <!-- Script step tracker -->
+      <div class="card">
+        <div class="ct">Script Progress</div>
+        <div class="step-track" id="step-track"></div>
+      </div>
+
+      <!-- Reply Suggester -->
+      <div class="suggester">
+        <div class="sug-title">💡 What to say — ARIA's suggestions</div>
+        <div id="sug-content"><div class="sug-loading">Waiting for client...</div></div>
+      </div>
+
+      <!-- Call Feed -->
+      <div class="card">
+        <div class="ct">Call Feed</div>
+        <div class="call-feed" id="call-feed"></div>
+      </div>
+
+      <!-- Your turn -->
+      <div class="card">
+        <div class="ct">Your Turn</div>
+        <div class="call-input-row">
+          <button class="btn btn-green btn-sm" id="mic-btn">🎤 Speak</button>
+          <input class="call-input" id="call-input" placeholder="Or type your response..."/>
+          <button class="btn btn-ghost btn-sm" id="send-btn">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post-call report -->
+    <div class="hidden" id="report-section">
+      <div class="card">
+        <div class="ct">Call Report</div>
+        <div id="report-body"></div>
+        <div style="height:14px"></div>
+        <button class="btn btn-blue btn-full" id="new-call-btn">New Call 📞</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NEWS PAGE ══ -->
+  <div class="page" id="page-news">
+    <div class="card">
+      <div class="ct-row">
+        <div class="ct">AI News — Simple English</div>
+        <button class="btn btn-sm btn-ghost" id="refresh-btn" style="font-size:11px;padding:6px 12px">Refresh</button>
+      </div>
+      <div id="news-feed"><div class="news-loading">Loading AI news...</div></div>
+    </div>
+  </div>
+
+  <!-- ══ STATS PAGE ══ -->
+  <div class="page" id="page-stats">
+    <div class="streak-big">
+      <div class="streak-n" id="streak-n">0</div>
+      <div>
+        <div style="font-size:16px;font-weight:700">Day Streak 🔥</div>
+        <div style="font-size:13px;color:var(--t2);margin-top:3px" id="streak-sub">Show up daily</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">Today</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-n" id="s-calls" style="color:var(--ac2)">0</div><div class="stat-l">Calls</div></div>
+        <div class="stat-box"><div class="stat-n" id="s-patches" style="color:var(--green)">0</div><div class="stat-l">Patches</div></div>
+        <div class="stat-box"><div class="stat-n" id="s-mocks" style="color:var(--amber)">0</div><div class="stat-l">Mocks</div></div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="log-row">
+        <button class="btn btn-ghost" id="log-call">+ Call</button>
+        <button class="btn btn-green" id="log-patch">+ Patch 🎯</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">Total Mock Calls</div>
+      <div style="font-size:32px;font-weight:700;letter-spacing:-1px" id="total-mocks">0</div>
+      <div style="font-size:13px;color:var(--t2);margin-top:4px">
+        <span id="diff-progress"></span>
+      </div>
+    </div>
+    <div class="card">
+      <button class="btn btn-ghost btn-full" id="reset-btn" style="color:var(--red);border-color:rgba(240,107,107,0.2)">Reset Today</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal hidden" id="settings-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title">Settings</div>
+      <button class="btn btn-sm btn-ghost" id="close-settings">Done</button>
+    </div>
+    <div class="modal-body">
+      <div class="sf"><div class="sl">Groq API Key</div><input class="si" id="si-groq" type="password" placeholder="gsk_..."/><div style="font-size:11px;color:var(--t3)">Free at console.groq.com — powers all AI</div></div>
+      <div class="sf"><div class="sl">ElevenLabs API Key</div><input class="si" id="si-eleven" type="password" placeholder="Your key..."/><div style="font-size:11px;color:var(--t3)">Free at elevenlabs.io — powers voice</div></div>
+      <div class="sf"><div class="sl">ARIA Voice ID</div><input class="si" id="si-av" type="text" placeholder="Default: Rachel (21m00Tcm4TlvDq8ikWAM)"/></div>
+      <div class="sf"><div class="sl">Client Voice ID</div><input class="si" id="si-cv" type="text" placeholder="Default: Adam (ODq5zmih8GrVes37Dizd)"/></div>
+      <div style="background:rgba(91,141,238,0.07);border:1px solid rgba(91,141,238,0.15);border-radius:12px;padding:12px;font-size:12px;color:var(--t2);line-height:1.65">🔒 All keys stored locally on this device only.</div>
+      <button class="btn btn-blue btn-full" id="save-settings">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<audio id="player" preload="auto"></audio>
+
+<script>
+(() => {
+const KEY = 'aria-v4';
+
+// ── EXACT SCRIPT ─────────────────────────────────────────
+const STEPS = [
+  {id:'opener', label:'Opener', short:'Introduce yourself',
+   you:"Hello, my name is Mark. How are you doing today? / This is Mark from Motor Vehicle Accidental Helpline."},
+  {id:'reason', label:'Reason for Call', short:'Compensation not delivered',
+   you:"I am calling regarding a car accident that happened last year. It seems your compensation money has not been delivered to you yet — is that correct?"},
+  {id:'attorney', label:'Attorney Check', short:'Any attorney on the case?',
+   you:"Just to confirm — is there any attorney currently working on your case?"},
+  {id:'legaldocs', label:'Legal Docs', short:'Did you sign legal docs? (if has attorney)',
+   you:"Did you sign any legal documents with them yet? [If YES → hang up politely]"},
+  {id:'fault', label:'Fault Check', short:'Who was at fault?',
+   you:"According to the police report, who was placed at fault — you or the other person?"},
+  {id:'ticket', label:'Police Ticket', short:'Any ticket from police?',
+   you:"Did you receive any ticket from the police? [If YES → hang up]"},
+  {id:'medical', label:'Medical Treatment', short:'Any medical treatment?',
+   you:"Did you receive any medical treatment after the accident? [If NO → hang up]"},
+  {id:'pain', label:'Pain Check', short:'Back/neck/shoulder pain?',
+   you:"Did you have any minor pain like back pain, neck pain, shoulder pain? [If NO → hang up]"},
+  {id:'painow', label:'Current Pain', short:'Still in pain?',
+   you:"Oh I'm so sorry to hear that. How are you feeling now — better or still having those pains?"},
+  {id:'collect', label:'Info Collection', short:'Get name, zipcode, accident date',
+   you:"Perfect. I just need to confirm a few details to get this processed for you. Can I get your first and last name? And what zip code are you in? And just to confirm — did the accident happen in 2024 or 2025?"},
+  {id:'patch', label:'Patch', short:'Transfer to specialist',
+   you:"That's all I need to confirm. I'm going to patch you to my senior specialist who will guide you on getting your compensation money."},
+];
+
+// ── ALL CLIENT RESPONSES (exact from training) ────────────
+const CLIENT_RESPONSES = {
+  opener:[
+    {r:"I'm good thanks / Fine",b:"That's great to hear! I'm calling because it looks like there may be some compensation money that hasn't been delivered to you yet regarding a car accident — does that ring a bell?"},
+    {r:"Who is this?",b:"This is Mark from Motor Vehicle Accidental Helpline. I'm calling because it looks like compensation money may not have been delivered to you yet regarding a car accident."},
+    {r:"I'm busy right now",b:"I completely understand — this will take less than 2 minutes and it's actually about money that may already belong to you. Can I have just 60 seconds?"},
+    {r:"How did you get my number?",b:"Your information was flagged through public accident records. I'm just calling to make sure your compensation was properly delivered. It will only take a moment."},
+  ],
+  reason:[
+    {r:"Yes, that's correct",b:"Okay perfect. Just to confirm — is there any attorney currently working on your case?"},
+    {r:"No, I received it already",b:"Oh great! And did you feel you received the full amount you were entitled to? Sometimes settlements close before victims get everything they deserve."},
+    {r:"What accident? / I don't remember",b:"It would have been reported through police or insurance records. Were you involved in any kind of vehicle accident in the past couple of years?"},
+    {r:"Is this a scam?",b:"Completely valid question — I'm not asking for any payment or bank details. I'm just verifying whether compensation was delivered. It takes 2 minutes and costs you nothing."},
+    {r:"I'm not interested",b:"I understand — most people feel that way before they realize there's money sitting unclaimed with their name on it. Can I just ask one quick question?"},
+  ],
+  attorney:[
+    {r:"No, no attorney",b:"Perfect. So according to the police report, who was placed at fault — you or the other person?"},
+    {r:"Yes I have an attorney",b:"Oh great choice. Did you actually sign the legal representation agreement with them yet?"},
+    {r:"I'm not sure",b:"No problem. Have you spoken to any lawyer about this accident or signed any paperwork related to it?"},
+    {r:"What do you mean attorney?",b:"I mean a lawyer — someone legally representing you for this accident. Have you spoken to any lawyer about it?"},
+  ],
+  legaldocs:[
+    {r:"No, not signed yet",b:"Okay, so you haven't officially signed yet. That's fine — so according to the police report, who was placed at fault — you or the other person?"},
+    {r:"Yes I signed",b:"Oh understood, so they are already handling everything. I don't want to interfere with that process. You have a good day and good luck with your case! [Hang up]"},
+    {r:"I think so / Maybe",b:"Just to clarify — did you physically sign a legal representation agreement? Because if it's not officially signed, you may still have options."},
+  ],
+  fault:[
+    {r:"The other person was at fault",b:"Perfect. And did you receive any ticket from the police at the scene of the accident?"},
+    {r:"I was at fault",b:"I see. And did you receive any ticket from the police at the scene?"},
+    {r:"Shared / Both at fault",b:"Understood. And did you receive any ticket from the police at the scene of the accident?"},
+    {r:"I don't know / No police report",b:"No problem. Did you receive any ticket from the police at the time of the accident?"},
+    {r:"There was no police involved",b:"Okay, understood. Did you receive any medical treatment after the accident? [Skip ticket step]"},
+  ],
+  ticket:[
+    {r:"No, no ticket",b:"Perfect. Did you receive any medical treatment after the accident?"},
+    {r:"Yes I got a ticket",b:"Oh I see — unfortunately in that case our helpline wouldn't be able to assist you further. You have a good day! [Hang up politely]"},
+    {r:"I'm not sure",b:"Okay, so you don't recall receiving any citation or fine from the police? If not, that's fine — did you receive any medical treatment after the accident?"},
+  ],
+  medical:[
+    {r:"Yes I did",b:"Okay great. And did you experience any kind of pain — like back pain, neck pain, shoulder pain, or any other pain?"},
+    {r:"No, I didn't",b:"Oh I see — unfortunately without medical treatment on record we wouldn't be able to process your case. You have a good day! [Hang up]"},
+    {r:"Just the emergency room",b:"That counts — even ER treatment qualifies. And did you have any pain like back pain, neck pain, or shoulder pain?"},
+    {r:"I went to the doctor later",b:"That also counts. Did you experience any pain — back pain, neck pain, shoulder pain, or anything like that?"},
+  ],
+  pain:[
+    {r:"Yes, back pain / neck pain / any pain",b:"Oh I'm so sorry to hear that. And how are you feeling now — are you feeling better or do you still have those pains?"},
+    {r:"No pain at all",b:"Oh understood — unfortunately without any reported pain our specialist wouldn't be able to assist. You have a good day! [Hang up]"},
+    {r:"A little bit of pain",b:"Even minor pain counts. Oh I'm sorry to hear that — and how are you feeling now, better or still having those pains?"},
+    {r:"My whole body was hurting",b:"Oh I'm really sorry to hear that. And how are you feeling now — are you feeling better or do you still have those pains?"},
+  ],
+  painow:[
+    {r:"Still in pain",b:"I'm really sorry. That's exactly why we want to make sure you get the full compensation you deserve. That's all I need — let me connect you with my senior specialist right now."},
+    {r:"A bit better now",b:"That's good to hear — but you still deserve to be compensated for what you went through. That's all I need — let me connect you with my senior specialist right now."},
+    {r:"Fully recovered",b:"Glad to hear that. But you still went through that experience and deserve proper compensation. That's all I need — let me patch you through to my senior specialist."},
+    {r:"Still taking medication",b:"I'm really sorry to hear that. That's exactly why this call is so important — let me connect you with my senior specialist right now who will guide you on your full compensation."},
+  ],
+  collect:[
+    {r:"My name is [John Smith]",b:"Perfect, thank you John. And what zip code are you in? And did the accident happen in 2024 or 2025?"},
+    {r:"Why do you need my name?",b:"It's just to confirm the claim is linked to the right person — everything is confidential. Can I get your first name?"},
+    {r:"I don't want to give my name",b:"That's totally fine. Can I just get your zip code and the year of the accident instead? That's all we need."},
+    {r:"My zip code is [12345]",b:"Great, thank you. And did the accident happen in 2024 or 2025?"},
+    {r:"The accident was in 2024 / 2025",b:"Perfect — that's all I need to confirm. I'm going to patch you to my senior specialist right now who will guide you on getting your compensation money."},
+    {r:"If you have my info why are you asking me?",b:"Great question — for your security, our system doesn't allow us to read your details out loud over the phone. We can only confirm what you tell us — same as how banks protect your information."},
+  ],
+  patch:[
+    {r:"Okay / Sure / Go ahead",b:"Perfect — please hold for just one moment. ✅ [Patch complete]"},
+    {r:"How long will this take?",b:"My specialist will be with you in just a moment — it won't take long at all. Please hold."},
+    {r:"What do I need to do?",b:"You don't need to do anything — just speak with my specialist. They will guide you through everything. Please hold."},
+    {r:"Is this free?",b:"Absolutely — there's no charge to you whatsoever. Please hold just one moment."},
+    {r:"I changed my mind",b:"I completely understand. But you've come this far — my specialist will answer any question you have. It's literally just a conversation. Please hold just one moment."},
+  ],
+};
+
+// Universal responses (any step)
+const UNIVERSAL = [
+  {r:"Call me back later",b:"Of course — would later today work or is tomorrow morning better for you?"},
+  {r:"I need to think about it",b:"Absolutely — what specifically would you like to think about? Maybe I can answer that right now and save you the wait."},
+  {r:"I already handled it",b:"Great — did you feel you received the full amount? Many people close cases before getting everything they're owed."},
+  {r:"Stop calling me",b:"I completely understand — I'll remove you from our list right away. Sorry to bother you. Have a good day! [Hang up]"},
+];
+
+// Info collection responses
+const INFO_RESPONSES = [
+  {r:"Why do you need my name?",b:"It's just to pull up your file and confirm the claim is linked to the right person — it takes 2 seconds and everything is kept confidential."},
+  {r:"I don't want to give my name",b:"That's completely fine. Our specialist can actually look you up by your zip code and accident date — can I get those two things instead?"},
+  {r:"What zip code do you need?",b:"Just your current zip code — it's how we locate the compensation file in our system."},
+  {r:"Why do you need my zip code?",b:"It's used to verify your location in our records — we don't store it anywhere, it's just for verification."},
+  {r:"What year was the accident?",b:"We have records from 2023, 2024, and 2025. Which year was yours?"},
+  {r:"I don't remember the exact date",b:"That's totally fine — just the year is enough. Was it 2024 or 2025?"},
+  {r:"What else do you need?",b:"That's actually all I need for now — my specialist will confirm the rest of the details with you directly."},
+];
+
+// 🚨 TRAP RESPONSES — "If you have my info, tell me my name"
+const TRAP_RESPONSES = [
+  {
+    r:'"If you have my info, tell me my name" / "What's my name?" / "Prove you know me"',
+    b:"I completely understand your concern — for your security, our system doesn't allow us to read personal details out loud over the phone. We can only confirm information that you provide to us. It's the same policy banks use to protect their customers."
+  },
+  {
+    r:'"What information do you have on me?"',
+    b:"Our records just show that a compensation claim may be linked to your number based on the accident report. For your security, I can't read any details out — I can only verify what you confirm to me."
+  },
+  {
+    r:'"How do I know this is real?"',
+    b:"That's a great question. I'm not asking for any payment or bank details — ever. All I'm doing is verifying whether your compensation was delivered. If you want, my senior specialist can call you back on a number you choose."
+  },
+  {
+    r:'"You should already have my address / date of birth / details"',
+    b:"Our system has partial records from the accident report, but for your security we need you to verbally confirm details — it's to make sure we're speaking with the right person and not releasing anyone else's information."
+  },
+  {
+    r:'"Give me your company name and address"',
+    b:"Absolutely — we are Motor Vehicle Accidental Helpline. If you'd like our full details, my senior specialist can provide everything when I transfer you. They handle all compliance and verification questions."
+  },
+];
+
+// ── CLIENT AI PROMPT ─────────────────────────────────────
+function clientPrompt(){
+  const diff = getDiff();
+  const types = {
+    'easy-friendly':'Friendly and happy to talk. Answers questions quickly and easily. Very cooperative.',
+    'easy-confused':'Confused about the call but willing to listen and respond.',
+    'medium-skeptical':'Skeptical but still on the line. Shows mild hesitation.',
+    'medium-busy':'Says they are busy. Gives quick short answers. Stays on the line.',
+    'medium-cautious':'Careful with giving information but not rude.',
+    'hard-attorney':'Has an attorney. Short firm answers. Will mention attorney early.',
+    'hard-angry':'Annoyed and borderline rude. Very short clipped answers.',
+    'hard-handled':'Claims everything is already handled. Dismissive.',
+  };
+  const diffGuide = diff==='easy'
+    ?'Be cooperative. Answer each question quickly and easily. Minimal pushback. Easy to qualify and patch. Call should end in 90 seconds.'
+    :diff==='medium'
+    ?'Show mild hesitation on 1-2 questions. Ask 1 natural question back. Realistic pacing.'
+    :'Be skeptical. Push back. Short clipped answers. Respond with HANG_UP if agent sounds weak or nervous.';
+  return `You are a real American client receiving a cold call about car accident compensation. STRICT RULES: 1) Every reply MAX 1-2 short sentences — never longer. 2) If you decide to hang up respond with only: HANG_UP 3) Only answer what was asked — do not volunteer info. 4) React to tone — nervous agent = more suspicious, confident warm agent = softer. 5) When agent asks for your name, give a simple American name. When they ask for zip code give a random US zip like 90210 or 30301. When asked about accident year say 2024 or 2025. 6) IMPORTANT: If agent sounds unsure or stumbles when you ask 'If you have my info then tell me my name' — that is a realistic trap question, ask it once on medium/hard. 7) Call should feel fast and realistic. Difficulty: ${diffGuide} Your character: ${types[S.mock.type]||'Realistic American.'} Stay in character always.`;
+}
+
+// ── STATE ────────────────────────────────────────────────
+const DS = {
+  settings:{groqKey:'',elevenKey:'',aVoice:'21m00Tcm4TlvDq8ikWAM',cVoice:'ODq5zmih8GrVes37Dizd',groqEp:'https://api.groq.com/openai/v1/chat/completions',elevenBase:'https://api.elevenlabs.io/v1'},
+  byDay:{}, streak:0, lastOpen:'', totalMocks:0, checkDone:[], news:[]
+};
+let S = JSON.parse(JSON.stringify(DS));
+let mock = {active:false,history:[],step:0,type:'easy-friendly',seconds:0,timer:null};
+let R = {thinking:false,speechActive:false,settingUpAudio:false,listening:false,speechUrl:'',recognition:null,hasSpeech:false};
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){
+  try{
+    // Try current key first
+    let raw=localStorage.getItem(KEY);
+    // Migrate from older versions if current is empty
+    if(!raw){
+      const oldKeys=['aria-v3','aria-v2','aria-coach','aria-state','ARIA_STATE'];
+      for(const ok of oldKeys){
+        const old=localStorage.getItem(ok);
+        if(old){raw=old;console.log('Migrated from',ok);break;}
+      }
+    }
+    if(!raw)return;
+    const p=JSON.parse(raw);
+    S=Object.assign({},DS,p);
+    S.settings=Object.assign({},DS.settings,p.settings||{});
+    S.checkDone=p.checkDone||[];
+  }catch(e){S=JSON.parse(JSON.stringify(DS));}
+}
+async function testGroqKey(key){
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},
+      body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:5,messages:[{role:'user',content:'Hi'}]})
+    });
+    return r.ok;
+  }catch(e){return false;}
+}
+
+const $=id=>document.getElementById(id);
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function todayStats(){const k=todayKey();if(!S.byDay[k])S.byDay[k]={calls:0,patches:0,mocks:0};return S.byDay[k];}
+function getDiff(){const t=S.totalMocks||0;return t<5?'easy':t<15?'medium':'hard';}
+
+// ── TOAST ─────────────────────────────────────────────────
+function toast(msg,type='info'){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;el.textContent=msg;
+  $('toasts').appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),300);},3000);
+}
+
+// ── ORB ────────────────────────────────────────────────────
+function setOrb(s){$('tb-orb').className=`tb-orb ${s==='idle'?'':s}`;$('tb-status').textContent=s==='thinking'?'Thinking..':s==='speaking'?'Speaking..':s==='listening'?'Listening..':'Ready';}
+
+// ── PAGES ─────────────────────────────────────────────────
+function goPage(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));
+  if(name==='news')loadNews();
+  if(name==='stats')renderStats();
+}
+
+// ── VOICE ─────────────────────────────────────────────────
+function deviceSpeak(text){
+  return new Promise((res,rej)=>{
+    if(!window.speechSynthesis){rej();return;}
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text.slice(0,300));
+    u.lang='en-US';u.rate=0.92;
+    const vs=window.speechSynthesis.getVoices();
+    const v=vs.find(v=>v.lang.startsWith('en')&&v.name.toLowerCase().includes('female'))||vs.find(v=>v.lang.startsWith('en-US'))||vs.find(v=>v.lang.startsWith('en'))||null;
+    if(v)u.voice=v;
+    u.onend=res;u.onerror=rej;
+    window.speechSynthesis.speak(u);
+  });
+}
+function voiceForDisplay(text){
+  return String(text||'').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean).slice(0,4).join(' ');
+}
+async function speak(text,role='assistant'){
+  const t=voiceForDisplay(text);if(!t)return;
+  if(!S.settings.elevenKey){try{await deviceSpeak(t);}catch(e){}return;}
+  const base=(S.settings.elevenBase||'https://api.elevenlabs.io/v1').replace(/\/$/,'');
+  const vid=role==='client'?(S.settings.cVoice||'ODq5zmih8GrVes37Dizd'):(S.settings.aVoice||'21m00Tcm4TlvDq8ikWAM');
+  try{
+    R.settingUpAudio=true;R.speechActive=true;setOrb('speaking');
+    const res=await fetch(`${base}/text-to-speech/${vid}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','xi-api-key':S.settings.elevenKey,'Accept':'audio/mpeg'},
+      body:JSON.stringify({text:t,model_id:'eleven_flash_v2_5',voice_settings:{stability:0.5,similarity_boost:0.75}})
+    });
+    if(!res.ok)throw new Error(`ElevenLabs ${res.status}`);
+    const blob=await res.blob();
+    if(R.speechUrl)URL.revokeObjectURL(R.speechUrl);
+    R.speechUrl=URL.createObjectURL(blob);
+    const pl=$('player');
+    R.settingUpAudio=true;pl.pause();pl.src=R.speechUrl;pl.currentTime=0;R.settingUpAudio=false;
+    await pl.play();
+    await new Promise((res,rej)=>{
+      const done=()=>{cleanup();res();};
+      const cleanup=()=>{pl.removeEventListener('ended',done);pl.removeEventListener('pause',done);pl.removeEventListener('error',rej);};
+      pl.addEventListener('ended',done,{once:true});
+      pl.addEventListener('pause',done,{once:true});
+      pl.addEventListener('error',rej,{once:true});
+    });
+  }catch(err){try{await deviceSpeak(t);}catch(e2){}}
+  finally{R.settingUpAudio=false;R.speechActive=false;if(!R.listening)setOrb('idle');}
+}
+
+// ── GROQ ─────────────────────────────────────────────────
+async function groq(msgs,maxTok=400){
+  const ep=S.settings.groqEp||'https://api.groq.com/openai/v1/chat/completions';
+  const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.settings.groqKey}`},body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:maxTok,temperature:0.8,messages:msgs})});
+  if(!r.ok)throw new Error(await r.text());
+  const d=await r.json();
+  return(d.choices||[])[0]?.message?.content||'';
+}
+
+// ── SPEECH RECOGNITION ───────────────────────────────────
+function setupRecog(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  R.hasSpeech=true;
+  R.recognition=new SR();
+  R.recognition.lang='en-US';R.recognition.interimResults=false;R.recognition.continuous=false;
+  R.recognition.onstart=()=>{R.listening=true;setOrb('listening');$('mic-btn').textContent='🔴 Listening';};
+  R.recognition.onerror=()=>{R.listening=false;setOrb('idle');$('mic-btn').textContent='🎤 Speak';};
+  let final='';
+  R.recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)final+=e.results[i][0].transcript+' ';};
+  R.recognition.onend=async()=>{
+    R.listening=false;$('mic-btn').textContent='🎤 Speak';if(!R.speechActive)setOrb('idle');
+    const spoken=final.trim();final='';
+    if(spoken&&mock.active)await agentTurn(spoken);
+  };
+}
+function startRecog(){
+  if(!R.hasSpeech){toast('Speech not supported — type instead','warn');return;}
+  try{R.recognition.start();}catch(e){}
+}
+
+// ── STEP TRACKER ─────────────────────────────────────────
+function renderSteps(){
+  const track=$('step-track');
+  track.innerHTML=STEPS.map((s,i)=>{
+    const state=i<mock.step?'done':i===mock.step?'active':'upcoming';
+    return`<div class="step-item ${state}">
+      <div class="step-num">${i<mock.step?'✓':i+1}</div>
+      <div>
+        <div style="font-size:13px">${s.label}</div>
+        ${i===mock.step?`<div style="font-size:11px;color:var(--t2);margin-top:2px">${esc(s.short)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── CALL FEED ─────────────────────────────────────────────
+function renderFeed(){
+  const feed=$('call-feed');
+  if(!mock.history.length){feed.innerHTML='<div style="color:var(--t3);font-size:13px;padding:4px 0">Call feed will appear here...</div>';return;}
+  feed.innerHTML=mock.history.map(m=>`
+    <div class="call-line ${m.role==='assistant'?'client':'agent'}" style="animation:fadeIn .2s ease">
+      <div class="cl-label">${m.role==='assistant'?'Client':'You'}</div>
+      ${esc(m.content)}
+    </div>`).join('');
+  feed.scrollTop=feed.scrollHeight;
+}
+
+// ── SUGGESTIONS ──────────────────────────────────────────
+async function genSuggestions(clientLine){
+  const step=STEPS[Math.min(mock.step,STEPS.length-1)];
+  const stepResponses=CLIENT_RESPONSES[step.id]||[];
+  // Detect trap questions
+  const isTrap=/tell me my name|what'?s my name|prove you know|what information do you have|you should have my|give me your (company|address)|how do i know this is real/i.test(clientLine);
+  if(isTrap){
+    $('sug-content').innerHTML=`
+      <div style="font-size:11px;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'DM Mono',monospace">🚨 TRAP QUESTION — Use this answer</div>
+      <div class="sug-opt" style="border-left-color:var(--red)">
+        <div class="sug-num">Say this — Security Policy answer</div>
+        For your security, our system doesn't allow us to read personal details out loud over the phone. We can only confirm information that you provide to us — it's the same policy banks use to protect their customers.
+      </div>
+      <div class="sug-opt">
+        <div class="sug-num">Alternative</div>
+        Our records show a compensation claim may be linked to this number based on the accident report. For your security I can't read details out — I can only verify what you confirm to me.
+      </div>`;
+    return;
+  }
+  const universalHtml=UNIVERSAL.map(u=>`
+    <div class="sug-opt">
+      <div class="sug-num">Universal — if client says: "${esc(u.r)}"</div>
+      ${esc(u.b)}
+    </div>`).join('');
+
+  // Show script guide immediately
+  $('sug-content').innerHTML=`
+    <div style="font-size:11px;color:var(--ac2);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'DM Mono',monospace">📜 ${esc(step.label)} — Script Guide</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px;padding:8px 10px;background:rgba(91,141,238,0.06);border-radius:8px;border-left:2px solid var(--ac);line-height:1.6">${esc(step.you)}</div>
+    <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'DM Mono',monospace">Getting AI suggestions...</div>
+  `;
+
+  if(!S.settings.groqKey){
+    // Show training data responses as fallback
+    const html=stepResponses.map(r=>`
+      <div class="sug-opt">
+        <div class="sug-num">If client says: "${esc(r.r)}"</div>
+        ${esc(r.b)}
+      </div>`).join('');
+    $('sug-content').innerHTML=`
+      <div style="font-size:11px;color:var(--ac2);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'DM Mono',monospace">📜 ${esc(step.label)}</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:10px;padding:8px 10px;background:rgba(91,141,238,0.06);border-radius:8px;border-left:2px solid var(--ac);line-height:1.6">${esc(step.you)}</div>
+      ${html||'<div class="sug-loading">Add Groq key in Settings for live AI suggestions.</div>'}`;
+    return;
+  }
+  try{
+    const rep=await groq([
+      {role:'system',content:`You are ARIA coaching Chand on a live cold call. Client just said: "${clientLine}". Script step: ${step.label}. Script line: "${step.you}". Give exactly 2 reply options Chand can speak right now. Max 2 sentences each. Warm confident American English. Move to next script question immediately after handling client. Format EXACTLY:\nOPT_A: [text]\nTIP_A: [one short coaching tip]\nOPT_B: [text]\nTIP_B: [one short coaching tip]`},
+      {role:'user',content:'2 options.'}
+    ],200);
+    const get=p=>{const m=rep.match(new RegExp(p+':\\s*(.+?)(?=\\n[A-Z_]+:|$)','s'));return m?m[1].trim():'';};
+    const oa=get('OPT_A'),ta=get('TIP_A'),ob=get('OPT_B'),tb=get('TIP_B');
+    $('sug-content').innerHTML=`
+      <div style="font-size:11px;color:var(--ac2);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'DM Mono',monospace">📜 ${esc(step.label)} — AI Suggestions</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:10px;padding:8px 10px;background:rgba(91,141,238,0.06);border-radius:8px;border-left:2px solid var(--ac);line-height:1.6">${esc(step.you)}</div>
+      ${oa?`<div class="sug-opt"><div class="sug-num">Option A — Say this</div>${esc(oa)}${ta?`<div class="sug-note">💡 ${esc(ta)}</div>`:''}</div>`:''}
+      ${ob?`<div class="sug-opt"><div class="sug-num">Option B — Say this</div>${esc(ob)}${tb?`<div class="sug-note">💡 ${esc(tb)}</div>`:''}</div>`:''}`;
+  }catch(e){
+    // Fallback to training data
+    const html=stepResponses.slice(0,3).map(r=>`<div class="sug-opt"><div class="sug-num">If client says: "${esc(r.r)}"</div>${esc(r.b)}</div>`).join('');
+    $('sug-content').innerHTML=`<div style="font-size:11px;color:var(--ac2);font-weight:700;margin-bottom:8px">📜 ${esc(step.label)}</div>${html}`;
+  }
+}
+
+// ── START CALL ────────────────────────────────────────────
+async function startCall(){
+  if(!S.settings.groqKey){toast('Add Groq API key in Settings first','warn');return;}
+  mock={active:true,history:[],step:0,type:$('client-sel').value,seconds:0,timer:null};
+  // Show call UI
+  $('setup-section').classList.add('hidden');
+  $('call-section').classList.remove('hidden');
+  $('report-section').classList.add('hidden');
+  $('wrap-warn').classList.add('hidden');
+  renderSteps();renderFeed();
+  $('sug-content').innerHTML='<div class="sug-loading">Client is answering the phone...</div>';
+  // Start timer
+  mock.timer=setInterval(()=>{
+    mock.seconds++;
+    $('timer').textContent=`${Math.floor(mock.seconds/60)}:${String(mock.seconds%60).padStart(2,'0')}`;
+    if(mock.seconds===180)$('wrap-warn').classList.remove('hidden');
+  },1000);
+  setOrb('thinking');
+  try{
+    const opening=await groq([
+      {role:'system',content:clientPrompt()},
+      {role:'user',content:'The phone rings. You pick up. Say your natural phone-answer line — 1 sentence only.'}
+    ],50);
+    const line=String(opening||'').trim();
+    mock.history.push({role:'assistant',content:line});
+    renderFeed();
+    await Promise.all([speak(line,'client'),genSuggestions(line)]);
+    // Auto-mic
+    if(mock.active&&R.hasSpeech&&!R.mockThinking){
+      setTimeout(()=>{if(mock.active&&!R.speechActive&&!R.listening){toast('🎤 Your turn — speak your opener!','success');startRecog();}},400);
+    }
+  }catch(e){toast('Failed to start. Check Groq key.','error');resetToSetup();}
+  finally{setOrb('idle');}
+}
+
+// ── AGENT TURN ────────────────────────────────────────────
+async function agentTurn(text){
+  const line=String(text||'').trim();
+  if(!line||!mock.active||R.thinking)return;
+  mock.history.push({role:'user',content:line});
+  renderFeed();$('call-input').value='';
+  // Advance step
+  if(mock.step<STEPS.length-1)mock.step++;
+  renderSteps();
+  $('sug-content').innerHTML='<div class="sug-loading">Client responding...</div>';
+  try{
+    R.thinking=true;setOrb('thinking');
+    const reply=await groq([
+      {role:'system',content:clientPrompt()},
+      ...mock.history.map(m=>({role:m.role,content:m.content}))
+    ],80);
+    const cl=String(reply||'').trim();
+    if(cl.includes('HANG_UP')||cl.toUpperCase().includes('HANG_UP')){
+      const msg='[Click] — Client hung up.';
+      mock.history.push({role:'assistant',content:msg});
+      mock.active=false;
+      renderFeed();
+      toast('Client hung up. End the call.','warn');
+      $('sug-content').innerHTML='<div class="sug-loading">⚠️ Client hung up. Tap End to get your report.</div>';
+      return;
+    }
+    mock.history.push({role:'assistant',content:cl});
+    renderFeed();
+    await Promise.all([speak(cl,'client'),genSuggestions(cl)]);
+    // Auto-mic after client speaks
+    if(mock.active&&R.hasSpeech){
+      setTimeout(()=>{if(mock.active&&!R.speechActive&&!R.listening){startRecog();}},500);
+    }
+  }catch(e){toast('Response failed.','error');}
+  finally{R.thinking=false;if(!R.speechActive)setOrb('idle');}
+}
+
+// ── END CALL ─────────────────────────────────────────────
+async function endCall(){
+  clearInterval(mock.timer);mock.active=false;
+  $('call-section').classList.add('hidden');
+  $('report-section').classList.remove('hidden');
+  S.totalMocks=(S.totalMocks||0)+1;
+  todayStats().mocks=(todayStats().mocks||0)+1;
+  save();
+  if(!mock.history.length){$('report-body').innerHTML='<div style="color:var(--t2)">No call data.</div>';return;}
+  $('report-body').innerHTML='<div class="sug-loading">ARIA is analyzing your call...</div>';
+  if(!S.settings.groqKey){
+    $('report-body').innerHTML=`<div class="report-section"><div class="report-label">Summary</div><div class="report-text">Good effort! Add Groq key for detailed AI coaching.</div></div>`;
+    return;
+  }
+  try{
+    const transcript=mock.history.map(m=>`${m.role==='assistant'?'CLIENT':'MARK'}: ${m.content}`).join('\n');
+    const callTime=`${Math.floor(mock.seconds/60)}:${String(mock.seconds%60).padStart(2,'0')}`;
+    const rep=await groq([
+      {role:'system',content:'You are ARIA reviewing Chand\'s mock call practice. Give structured feedback using this exact format:\nSCORE: [number]/10\nWHAT_WORKED: [2-3 things done well]\nIMPROVE: [2-3 specific things to fix with example of better phrasing]\nFOCUS: [the single most important thing for next call]\nKeep everything concise and in easy English.'},
+      {role:'user',content:`Call time: ${callTime}\nTranscript:\n${transcript}`}
+    ],500);
+    const get=p=>{const m=rep.match(new RegExp(p+':\\s*(.+?)(?=\\n[A-Z_]+:|$)','s'));return m?m[1].trim():'';};
+    const score=get('SCORE')||'7/10';
+    const worked=get('WHAT_WORKED')||'Good effort on the call.';
+    const improve=get('IMPROVE')||'Keep practicing the flow.';
+    const focus=get('FOCUS')||'Flow and confidence.';
+    const scoreNum=parseInt(score)||7;
+    $('report-body').innerHTML=`
+      <div class="score-display">${esc(score)}</div>
+      <div class="stars" style="margin:8px 0 16px">${'⭐'.repeat(Math.round(scoreNum/2))}</div>
+      <div class="report-section"><div class="report-label">✅ What Worked</div><div class="report-text">${esc(worked)}</div></div>
+      <div class="report-section"><div class="report-label">⚠️ Improve</div><div class="report-text">${esc(improve)}</div></div>
+      <div class="report-section"><div class="report-label">🎯 Focus for Next Call</div><div class="report-text">${esc(focus)}</div></div>
+      <div class="report-section"><div class="report-label">⏱ Call Duration</div><div class="report-text">${callTime}</div></div>`;
+    await speak(focus,'assistant');
+  }catch(e){$('report-body').innerHTML='<div style="color:var(--t2)">Could not generate report. Check Groq key.</div>';}
+}
+
+function resetToSetup(){
+  clearInterval(mock.timer);mock={active:false,history:[],step:0,type:'easy-friendly',seconds:0,timer:null};
+  $('setup-section').classList.remove('hidden');
+  $('call-section').classList.add('hidden');
+  $('report-section').classList.add('hidden');
+  $('wrap-warn').classList.add('hidden');
+  renderDiffBadge();
+}
+
+// ── DIFFICULTY ────────────────────────────────────────────
+function renderDiffBadge(){
+  const diff=getDiff();const total=S.totalMocks||0;
+  const badge=$('diff-badge');
+  badge.className=`diff-badge diff-${diff}`;
+  badge.textContent=diff.charAt(0).toUpperCase()+diff.slice(1);
+  const msg=diff==='easy'?`Easy mode (${total}/5 calls done) — Medium unlocks at 5`:
+    diff==='medium'?`Medium mode (${total}/15 calls done) — Hard unlocks at 15`:
+    `Hard mode unlocked — ${total} total calls 💪`;
+  $('unlock-msg').textContent=msg;
+  // Disable hard/medium options based on progress
+  document.querySelectorAll('#client-sel option').forEach(o=>{
+    if(o.value.startsWith('medium'))o.disabled=total<5;
+    if(o.value.startsWith('hard'))o.disabled=total<15;
+  });
+}
+
+// ── CHECKLIST ─────────────────────────────────────────────
+function renderChecklist(){
+  document.querySelectorAll('.check-item').forEach(item=>{
+    const i=item.dataset.i;const done=(S.checkDone||[]).includes(i);
+    item.classList.toggle('done',done);
+    item.querySelector('.check-box').textContent=done?'✓':'';
+  });
+  const n=(S.checkDone||[]).length;
+  $('cl-score').textContent=n===5?'✅ All ready — let\'s go!': `${n}/5 done`;
+  $('cl-score').style.color=n===5?'var(--green)':'var(--t2)';
+}
+
+// ── NEWS ──────────────────────────────────────────────────
+async function loadNews(){
+  const feed=$('news-feed');
+  feed.innerHTML='<div class="news-loading">⏳ Loading AI news...</div>';
+  try{
+    const r=await fetch('https://hn.algolia.com/api/v1/search_by_date?query=artificial+intelligence+LLM&tags=story&hitsPerPage=8');
+    const data=await r.json();
+    const stories=(data.hits||[]).filter(h=>h.title&&h.url).slice(0,5);
+    if(!stories.length){feed.innerHTML='<div class="news-loading">No news found. Try refreshing.</div>';return;}
+    if(!S.settings.groqKey){
+      feed.innerHTML=stories.map(s=>`<div class="news-item"><div class="news-tag">AI Update</div><div class="news-head">${esc(s.title)}</div><div class="news-body">Add your Groq key in Settings to get easy-English summaries of this story.</div></div>`).join('');
+      return;
+    }
+    const titles=stories.map((s,i)=>`${i+1}. ${s.title}`).join('\n');
+    const rep=await groq([
+      {role:'system',content:`You summarize AI news for Chand — a call center agent with basic English learning. For each of the 5 news headlines, write a summary in very simple easy English that anyone can understand. Also explain WHY it matters for someone working in a call center or using AI tools. Format EXACTLY as JSON array:\n[{"headline":"...","tag":"...","summary":"2-3 simple sentences","why":"1-2 sentences on why this matters for Chand"}]\nNo markdown, just clean JSON array.`},
+      {role:'user',content:titles}
+    ],700);
+    let items=[];
+    try{items=JSON.parse(rep.replace(/```json|```/g,'').trim());}
+    catch(e){
+      feed.innerHTML=stories.map(s=>`<div class="news-item"><div class="news-tag">AI</div><div class="news-head">${esc(s.title)}</div><div class="news-body">Could not summarize. Groq response error.</div></div>`).join('');
+      return;
+    }
+    feed.innerHTML=items.map(item=>`
+      <div class="news-item">
+        <div class="news-tag">${esc(item.tag||'AI Update')}</div>
+        <div class="news-head">${esc(item.headline||'')}</div>
+        <div class="news-body">${esc(item.summary||'')}</div>
+        ${item.why?`<div class="news-why"><div class="news-why-lbl">💼 Why this matters for you</div>${esc(item.why)}</div>`:''}
+      </div>`).join('');
+  }catch(e){feed.innerHTML='<div class="news-loading">Could not load news. Check your connection.</div>';}
+}
+
+// ── STATS ─────────────────────────────────────────────────
+function renderStats(){
+  const d=todayStats();
+  $('s-calls').textContent=d.calls||0;
+  $('s-patches').textContent=d.patches||0;
+  $('s-mocks').textContent=d.mocks||0;
+  $('streak-n').textContent=S.streak||0;
+  $('streak-sub').textContent=S.streak>0?`${S.streak} days in a row 💪`:'Start today — open daily';
+  $('total-mocks').textContent=S.totalMocks||0;
+  $('diff-progress').textContent=getDiff()==='easy'?`${5-(S.totalMocks||0)} more calls to unlock Medium`:getDiff()==='medium'?`${15-(S.totalMocks||0)} more calls to unlock Hard mode`:'All difficulty levels unlocked! 🔥';
+}
+
+// ── STREAK ────────────────────────────────────────────────
+function checkStreak(){
+  const today=todayKey();if(S.lastOpen===today)return;
+  const y=new Date();y.setDate(y.getDate()-1);const yk=y.toISOString().slice(0,10);
+  if(S.lastOpen===yk)S.streak=(S.streak||0)+1;
+  else S.streak=1;
+  S.lastOpen=today;save();
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────
+async function requestNotify(){
+  if(!('Notification'in window)){toast('Not supported in this browser','warn');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){toast('Notifications enabled ✅','success');scheduleNotifs();}
+  else toast('Allow notifications in browser settings','warn');
+}
+function scheduleNotifs(){
+  const notifs=[
+    {h:10,m:0,title:'⏰ Wake Up!',body:'ARIA is ready. Start your morning routine.'},
+    {h:10,m:30,title:'⚡ Activation',body:'Energy check — how are you feeling?'},
+    {h:11,m:0,title:'📚 Study Session 1',body:'Full focus. Objections and script practice.'},
+    {h:13,m:30,title:'😴 Nap Time',body:'Recharge for the shift.'},
+    {h:14,m:0,title:'📚 Study Session 2',body:'Mock calls and practice. Let\'s go.'},
+    {h:18,m:0,title:'🔥 Pre-Shift',body:'Script, objections, warmup. 1 hour to shift.'},
+    {h:19,m:0,title:'📞 Shift Starts NOW',body:'Smile first. Sound like good news.'},
+    {h:21,m:0,title:'💪 Mid-Shift',body:'Stay warm. Reset after every call.'},
+    {h:23,m:0,title:'🎯 Final Push',body:'Last stretch. Finish strong bhai!'},
+    {h:5, m:0,title:'🌙 Shift Done',body:'Log 3 wins and 1 improvement.'},
+  ];
+  notifs.forEach(n=>{
+    const now=new Date(),t=new Date();
+    t.setHours(n.h,n.m,0,0);
+    if(t<=now)t.setDate(t.getDate()+1);
+    setTimeout(async()=>{
+      if(Notification.permission==='granted'){
+        try{const reg=await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification(n.title,{body:n.body,icon:'./icon.svg'});else new Notification(n.title,{body:n.body});}
+        catch(e){new Notification(n.title,{body:n.body});}
+      }
+    },t.getTime()-now.getTime());
+  });
+}
+
+// ── EVENTS ────────────────────────────────────────────────
+function bindEvents(){
+  // boot handled by global bootApp()
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>goPage(t.dataset.page)));
+
+  // Call controls
+  $('start-btn').addEventListener('click',startCall);
+  $('mic-btn').addEventListener('click',()=>{if(R.listening){try{R.recognition.stop();}catch(e){}}else startRecog();});
+  $('send-btn').addEventListener('click',()=>agentTurn($('call-input').value));
+  $('call-input').addEventListener('keydown',e=>{if(e.key==='Enter')agentTurn($('call-input').value);});
+  $('end-btn').addEventListener('click',endCall);
+  $('new-call-btn').addEventListener('click',resetToSetup);
+
+  // Checklist
+  document.querySelectorAll('.check-item').forEach(item=>{
+    item.addEventListener('click',()=>{
+      const i=item.dataset.i;const done=S.checkDone||[];
+      S.checkDone=done.includes(i)?done.filter(d=>d!==i):[...done,i];
+      save();renderChecklist();
+    });
+  });
+
+  // Stats
+  $('log-call').addEventListener('click',()=>{todayStats().calls++;save();renderStats();toast('+1 Call logged 📞','success');});
+  $('log-patch').addEventListener('click',()=>{todayStats().patches++;save();renderStats();toast('+1 Patch logged 🎯','success');});
+  $('reset-btn').addEventListener('click',()=>{S.byDay[todayKey()]={calls:0,patches:0,mocks:0};save();renderStats();toast('Today reset','warn');});
+
+  // News
+  $('refresh-btn').addEventListener('click',loadNews);
+
+  // Settings
+  $('settings-btn').addEventListener('click',()=>{
+    $('si-groq').value=S.settings.groqKey||'';
+    $('si-eleven').value=S.settings.elevenKey||'';
+    $('si-av').value=S.settings.aVoice||'';
+    $('si-cv').value=S.settings.cVoice||'';
+    $('settings-modal').classList.remove('hidden');
+  });
+  $('close-settings').addEventListener('click',()=>$('settings-modal').classList.add('hidden'));
+  $('settings-modal').addEventListener('click',e=>{if(e.target===$('settings-modal'))$('settings-modal').classList.add('hidden');});
+  $('save-settings').addEventListener('click',async()=>{
+    const gKey=$('si-groq').value.trim();
+    S.settings.groqKey=gKey;
+    S.settings.elevenKey=$('si-eleven').value.trim();
+    S.settings.aVoice=$('si-av').value.trim()||'21m00Tcm4TlvDq8ikWAM';
+    S.settings.cVoice=$('si-cv').value.trim()||'ODq5zmih8GrVes37Dizd';
+    save();
+    $('settings-modal').classList.add('hidden');
+    if(gKey){
+      toast('Testing Groq key...','info');
+      const ok=await testGroqKey(gKey);
+      if(ok)toast('✅ Groq key works! ARIA is ready.','success');
+      else toast('❌ Groq key invalid or network error. Check it.','error');
+    } else {
+      toast('Settings saved (no Groq key)','warn');
+    }
+  });
+
+  // Voice player events
+  const pl=$('player');
+  pl.addEventListener('play',()=>{R.speechActive=true;setOrb('speaking');});
+  pl.addEventListener('pause',()=>{if(R.settingUpAudio)return;R.speechActive=false;if(!R.listening)setOrb('idle');});
+  pl.addEventListener('ended',()=>{R.speechActive=false;if(!R.listening)setOrb('idle');});
+}
+
+// ── INIT ──────────────────────────────────────────────────
+load();setupRecog();bindEvents();
+
+// Global bootApp — called directly from onclick in HTML
+window.bootApp = function(){
+  if(document.getElementById('app').style.display==='flex')return;
+  checkStreak();
+  document.getElementById('splash').style.display='none';
+  const app=document.getElementById('app');
+  app.style.display='flex';
+  app.style.flexDirection='column';
+  renderChecklist();renderDiffBadge();renderStats();
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  setTimeout(()=>requestNotify(),3000);
+};
+
+})();
+</script>
+</body>
+</html>
